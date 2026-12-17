@@ -3,11 +3,14 @@ package hajalog;
 import hajalog.export.MessageGenerator;
 import hajalog.model.*;
 import hajalog.model.types.DefectFactory;
+import hajalog.storage.RecordRepository;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 
 /**
- * 1일차 확인용 콘솔 실행 파일.
+ * 도메인·저장 기능 확인용 콘솔 실행 파일.
  * Swing 화면을 붙이기 전에 도메인 클래스가 제대로 동작하는지 출력으로 확인한다.
  */
 public class Main {
@@ -37,8 +40,10 @@ public class Main {
         } catch (InvalidInputException e) {
             System.out.println("경고: " + e.getMessage());
         }
-        record.attachPhoto("물이 샌 자리 전체", "photos/01.jpg");
-        record.attachPhoto("가까이 (물방울·얼룩)", "photos/02.jpg");
+        RecordRepository repo = new RecordRepository(Path.of("hajalog-data"));
+        Path samplePhoto = Files.createTempFile("hajalog-sample", ".jpg"); // 예제용 빈 사진 파일
+        repo.importPhoto(record, "물이 샌 자리 전체", samplePhoto);
+        repo.importPhoto(record, "가까이 (물방울·얼룩)", samplePhoto);
         record.validate();
         System.out.println("통과. 아직 안 찍은 사진: " + record.getMissingPhotos());
 
@@ -64,6 +69,28 @@ public class Main {
         System.out.println(pest.getSubject() + "에 " + pest.getIssuePhrase() + " 연락드려요.");
         pest.getAnswers().set(Defect.ITEM_Q, "fly");
         System.out.println(pest.getSubject() + "에 " + pest.getIssuePhrase() + " 연락드려요.");
+
+        line("9. 저장하고 다시 불러오기 (hajalog-data 폴더)");
+        repo.importPhoto(record, "바로 위나 주변", samplePhoto);
+        repo.save(record);
+
+        pest.getAnswers().set(Defect.SYMPTOMS_Q, "daily");
+        DefectRecord pestRecord = new DefectRecord(pest);
+        repo.importPhoto(pestRecord, "벌레가 보인 자리", samplePhoto);
+        pestRecord.validate();
+        repo.save(pestRecord);
+
+        RecordRepository reopened = new RecordRepository(Path.of("hajalog-data"));
+        reopened.loadAll();
+        System.out.println("저장 위치: " + reopened.getBaseDir());
+        reopened.findAll().forEach(r -> System.out.println("· " + r + " / 사진 " + r.getPhotoCount() + "장"));
+        System.out.println("유형별 개수: " + reopened.countByType());
+        System.out.println("진행 중인 기록: " + reopened.findOpen().size() + "건");
+        System.out.println("'욕실' 검색: " + reopened.search("욕실"));
+        DefectRecord loaded = reopened.findById(record.getId()).orElseThrow();
+        System.out.println("다시 불러온 누수 기록의 후속 기록: " + loaded.getFollowUps());
+        System.out.println("다시 불러온 대응 안내 첫 줄: " + loaded.getDefect().getGuide().get(0));
+        if (!reopened.getLoadErrors().isEmpty()) System.out.println("읽지 못한 파일: " + reopened.getLoadErrors());
     }
 
     private static void line(String title) {

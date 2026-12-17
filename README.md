@@ -5,7 +5,8 @@
 
 ## 실행
 IntelliJ에서 폴더를 Gradle 프로젝트로 열고 `hajalog.Main` 실행.
-(지금은 1일차 콘솔 확인용 Main. Swing 화면은 3일차에 붙인다.)
+(지금은 콘솔 확인용 Main. Swing 화면은 3일차에 붙인다.)
+실행하면 프로젝트 폴더에 `hajalog-data/`가 생기고 예제 기록이 저장된다. (git에는 올라가지 않음)
 
 ## 구조
 ```
@@ -20,6 +21,10 @@ src/main/java/hajalog/
 │  ├─ InvalidInputException   사용자 정의 예외
 │  └─ types/                  LeakDefect, MoldDefect, BoilerDefect,
 │                             ApplianceDefect, PestDefect, DefectFactory
+├─ storage/
+│  ├─ Repository.java         저장소 공통 인터페이스 (제네릭)
+│  ├─ RecordRepository.java   JSON 저장·불러오기, 사진 복사, 검색·정렬·집계
+│  └─ RecordData / RecordMapper   JSON 모양과 변환
 └─ export/
    ├─ Exportable.java         내보내기 인터페이스
    └─ MessageGenerator.java   집주인 메시지 생성
@@ -27,7 +32,7 @@ src/main/java/hajalog/
 
 ## 진행
 - [x] 1일차: 도메인 클래스, 유형 5개, 메시지 생성
-- [ ] 2일차: JSON 저장·불러오기 (Gson), 사진 폴더 복사, RecordRepository
+- [x] 2일차: JSON 저장·불러오기 (Gson), 사진 폴더 복사, RecordRepository
 - [ ] 3~4일차: Swing 화면 4개
 - [ ] 5일차: PDF 출력 (OpenPDF), JUnit 테스트
 - [ ] 6일차: 마무리, 시연 영상, 보고서

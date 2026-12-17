@@ -26,10 +26,31 @@ public class DefectRecord {
     }
 
     public DefectRecord(Defect defect, LocalDate createdDate) {
+        this(createdDate.format(ID_DATE) + "-" + defect.getType().name().toLowerCase()
+                + "-" + UUID.randomUUID().toString().substring(0, 4), defect, createdDate);
+    }
+
+    private DefectRecord(String id, Defect defect, LocalDate createdDate) {
+        this.id = Objects.requireNonNull(id);
         this.defect = Objects.requireNonNull(defect);
-        this.createdDate = createdDate;
-        this.id = createdDate.format(ID_DATE) + "-" + defect.getType().name().toLowerCase()
-                + "-" + UUID.randomUUID().toString().substring(0, 4);
+        this.createdDate = Objects.requireNonNull(createdDate);
+    }
+
+    /**
+     * 저장 파일에서 읽은 값으로 기록을 다시 만든다.
+     * 이미 검사를 통과해 저장된 기록이므로 날짜·사진 검사는 하지 않는다.
+     */
+    public static DefectRecord restore(String id, Defect defect, LocalDate createdDate, Status status,
+                                       String memo, Map<String, String> photos, List<FollowUp> followUps) {
+        DefectRecord r = new DefectRecord(id, defect, createdDate);
+        r.status = status == null ? Status.RECORDED : status;
+        r.setMemo(memo);
+        if (photos != null) r.photos.putAll(photos);
+        if (followUps != null) {
+            r.followUps.addAll(followUps);
+            r.followUps.sort(Comparator.comparing(FollowUp::getDate));
+        }
+        return r;
     }
 
     /** 촬영 항목에 사진을 붙인다. 없는 항목 이름이면 예외 */
