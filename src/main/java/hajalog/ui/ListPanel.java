@@ -32,6 +32,7 @@ public class ListPanel extends JPanel {
     private final JTextField search = new JTextField(14);
     private final JPanel stats = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private final JLabel empty = Theme.muted("");
+    private final FlatButton sample = FlatButton.secondary("예제 기록 넣어 보기");
     private final CardLayout listCards = new CardLayout();
     private final JPanel listArea = new JPanel(listCards);
 
@@ -90,10 +91,20 @@ public class ListPanel extends JPanel {
                 if (e.getKeyCode() == KeyEvent.VK_ENTER) openSelected();
             }
         });
+        sample.addActionListener(e -> addSamples());
+        JPanel emptyBox = new JPanel(new GridBagLayout());
+        emptyBox.setOpaque(false);
+        Column emptyCol = new Column(14);
+        emptyCol.add(empty);
+        JPanel sampleWrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        sampleWrap.setOpaque(false);
+        sampleWrap.add(sample);
+        emptyCol.add(sampleWrap);
         empty.setHorizontalAlignment(SwingConstants.CENTER);
+        emptyBox.add(emptyCol);
         listArea.setOpaque(false);
         listArea.add(Theme.scroll(list), "list");
-        listArea.add(empty, "empty");
+        listArea.add(emptyBox, "empty");
 
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setOpaque(false);
@@ -129,6 +140,7 @@ public class ListPanel extends JPanel {
         updateStats();
 
         if (model.isEmpty()) {
+            sample.setVisible(repo.findAll().isEmpty());
             empty.setText(repo.findAll().isEmpty()
                     ? "아직 기록이 없어요. 오른쪽 위 '+ 새 하자 기록'으로 시작해 보세요."
                     : "조건에 맞는 기록이 없어요.");
@@ -159,6 +171,16 @@ public class ListPanel extends JPanel {
         p.add(Theme.muted(label));
         p.add(Theme.label(String.valueOf(n), Font.BOLD, 15, Theme.INK));
         return p;
+    }
+
+    /** 처음 써 보는 사람을 위해 예제 기록 3건을 만든다 */
+    private void addSamples() {
+        try {
+            SampleData.create(repo);
+            refresh();
+        } catch (Exception e) {
+            app.error("예제 기록을 만들지 못했어요.", e);
+        }
     }
 
     private void openSelected() {

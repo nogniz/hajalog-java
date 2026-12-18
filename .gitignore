@@ -4,3 +4,4 @@ out/
 .idea/
 *.iml
 hajalog-data/
+/hajalog.jar

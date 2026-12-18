@@ -1,6 +1,7 @@
 package hajalog.ui;
 
 import hajalog.export.MessageGenerator;
+import hajalog.export.PdfExporter;
 import hajalog.model.*;
 import hajalog.storage.RecordRepository;
 
@@ -9,7 +10,9 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -41,12 +44,14 @@ public class DetailPanel extends JPanel {
         back.addActionListener(e -> app.showList());
         FlatButton followUp = FlatButton.primary("후속 기록 추가");
         followUp.addActionListener(e -> addFollowUp());
+        FlatButton pdf = FlatButton.secondary("PDF 보고서 저장");
+        pdf.addActionListener(e -> savePdf());
         FlatButton delete = FlatButton.danger("삭제");
         delete.addActionListener(e -> deleteRecord());
 
         String sub = defect.getType().getLabel() + " · 발견 " + defect.getFoundDate()
                 + " · 상태: " + record.getStatus().getLabel();
-        JPanel top = Theme.topBar(back, defect.getSubject(), sub, delete, followUp);
+        JPanel top = Theme.topBar(back, defect.getSubject(), sub, delete, pdf, followUp);
         add(top, BorderLayout.NORTH);
 
         // 왼쪽: 안내·내용·사진·진행 기록 / 오른쪽: 메시지
@@ -260,6 +265,31 @@ public class DetailPanel extends JPanel {
             app.warn(e.getMessage());
         } catch (IOException e) {
             app.error("기록을 저장하지 못했어요.", e);
+        }
+    }
+
+    private void savePdf() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("PDF 보고서 저장");
+        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), PdfExporter.defaultFileName(record)));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".pdf")) file = new File(file.getPath() + ".pdf");
+        if (file.exists()) {
+            int answer = JOptionPane.showConfirmDialog(this, "같은 이름의 파일이 있어요. 덮어쓸까요?",
+                    "PDF 저장", JOptionPane.YES_NO_OPTION);
+            if (answer != JOptionPane.YES_OPTION) return;
+        }
+        try {
+            Path saved = new PdfExporter(repo::resolvePhoto, file.toPath()).export(record);
+            int open = JOptionPane.showConfirmDialog(this, "PDF를 저장했어요.\n" + saved + "\n\n지금 열어 볼까요?",
+                    "PDF 저장 완료", JOptionPane.YES_NO_OPTION);
+            if (open == JOptionPane.YES_OPTION && Desktop.isDesktopSupported()
+                    && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(saved.toFile());
+            }
+        } catch (IOException e) {
+            app.error("PDF를 만들지 못했어요.", e);
         }
     }
 
