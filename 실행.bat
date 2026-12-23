@@ -55,7 +55,10 @@ if not exist "%~1" goto :eof
 set "JV="
 set "JMAJOR=0"
 set "JNUM=0"
-for /f "tokens=3" %%V in ('""%~1" -version 2^>^&1 ^| findstr /i version"') do if not defined JV set "JV=%%~V"
+set "JVFILE=%TEMP%\hajalog_java_version.txt"
+"%~1" -version > "%JVFILE%" 2>&1
+for /f "usebackq tokens=3" %%V in (`findstr /i /c:"version" "%JVFILE%"`) do if not defined JV set "JV=%%~V"
+del "%JVFILE%" > nul 2>&1
 if not defined JV goto :eof
 for /f "tokens=1 delims=." %%M in ("%JV%") do set "JMAJOR=%%M"
 if "%JMAJOR%"=="1" goto :eof
