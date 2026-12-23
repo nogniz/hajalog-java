@@ -4,23 +4,19 @@ rem Keep it in the same folder as hajalog.jar. Requires Java 17 or later.
 cd /d "%~dp0"
 setlocal
 
-rem 1) java on PATH
+rem Look for Java 17+ in this order: PATH, JAVA_HOME, JDKs downloaded by IntelliJ,
+rem common JDK install folders, and the runtime bundled with IntelliJ.
 set "JAVA_EXE="
-where java > nul 2>&1
-if not errorlevel 1 set "JAVA_EXE=java"
-
-rem 2) JAVA_HOME
-if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
-
-rem 3) JDKs downloaded by IntelliJ, common JDK installs, IntelliJ bundled runtime
-if not defined JAVA_EXE for /d %%D in ("%USERPROFILE%\.jdks\*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\Microsoft\jdk-*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\Zulu\*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\Amazon Corretto\*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\JetBrains\*") do if not defined JAVA_EXE if exist "%%~D\jbr\bin\java.exe" set "JAVA_EXE=%%~D\jbr\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%LOCALAPPDATA%\Programs\*") do if not defined JAVA_EXE if exist "%%~D\jbr\bin\java.exe" set "JAVA_EXE=%%~D\jbr\bin\java.exe"
-if not defined JAVA_EXE for /d %%D in ("%ProgramFiles%\Java\jdk-*") do if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
+for /f "delims=" %%J in ('where java 2^>nul') do call :check "%%J"
+if defined JAVA_HOME call :check "%JAVA_HOME%\bin\java.exe"
+for /d %%D in ("%USERPROFILE%\.jdks\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\Microsoft\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\Zulu\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\Amazon Corretto\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\Java\*") do call :check "%%~D\bin\java.exe"
+for /d %%D in ("%ProgramFiles%\JetBrains\*") do call :check "%%~D\jbr\bin\java.exe"
+for /d %%D in ("%LOCALAPPDATA%\Programs\*") do call :check "%%~D\jbr\bin\java.exe"
 
 if not defined JAVA_EXE goto nojava
 
@@ -40,7 +36,8 @@ goto end
 goto end
 
 :nojava
-echo [ERROR] Java was not found. Please install JDK 17 or later and try again.
+echo [ERROR] Java 17 or later was not found on this computer.
+echo         Please install JDK 17 or later (for example Temurin 21) and try again.
 echo         Download: https://adoptium.net/
 pause
 exit /b 1
@@ -48,3 +45,20 @@ exit /b 1
 :end
 if errorlevel 1 pause
 endlocal
+exit /b
+
+rem ------------------------------------------------------------------
+rem :check "path\to\java.exe" - use it if it exists and is Java 17 or later
+:check
+if defined JAVA_EXE goto :eof
+if not exist "%~1" goto :eof
+set "JV="
+set "JMAJOR=0"
+set "JNUM=0"
+for /f "tokens=3" %%V in ('""%~1" -version 2^>^&1 ^| findstr /i version"') do if not defined JV set "JV=%%~V"
+if not defined JV goto :eof
+for /f "tokens=1 delims=." %%M in ("%JV%") do set "JMAJOR=%%M"
+if "%JMAJOR%"=="1" goto :eof
+set /a JNUM=JMAJOR 2>nul
+if %JNUM% GEQ 17 set "JAVA_EXE=%~1"
+goto :eof
