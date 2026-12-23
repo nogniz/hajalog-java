@@ -8,7 +8,7 @@ rem Look for Java 17+ in this order: PATH, JAVA_HOME, JDKs downloaded by Intelli
 rem common JDK install folders, and the runtime bundled with IntelliJ.
 rem Only cmd built-in commands are used so it works even if PATH is unusual.
 set "JAVA_EXE="
-for /f "delims=" %%J in ('"%SystemRoot%\System32\where.exe" java 2^>nul') do call :check "%%J"
+for /f "delims=" %%J in ('%SystemRoot%\System32\where.exe java 2^>nul') do call :check "%%J"
 if defined JAVA_HOME call :check "%JAVA_HOME%\bin\java.exe"
 for /d %%D in ("%USERPROFILE%\.jdks\*") do call :check "%%~D\bin\java.exe"
 for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\*") do call :check "%%~D\bin\java.exe"
