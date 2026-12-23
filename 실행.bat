@@ -6,8 +6,9 @@ setlocal
 
 rem Look for Java 17+ in this order: PATH, JAVA_HOME, JDKs downloaded by IntelliJ,
 rem common JDK install folders, and the runtime bundled with IntelliJ.
+rem Only cmd built-in commands are used so it works even if PATH is unusual.
 set "JAVA_EXE="
-for /f "delims=" %%J in ('where java 2^>nul') do call :check "%%J"
+for /f "delims=" %%J in ('"%SystemRoot%\System32\where.exe" java 2^>nul') do call :check "%%J"
 if defined JAVA_HOME call :check "%JAVA_HOME%\bin\java.exe"
 for /d %%D in ("%USERPROFILE%\.jdks\*") do call :check "%%~D\bin\java.exe"
 for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\*") do call :check "%%~D\bin\java.exe"
@@ -57,7 +58,7 @@ set "JMAJOR=0"
 set "JNUM=0"
 set "JVFILE=%TEMP%\hajalog_java_version.txt"
 "%~1" -version > "%JVFILE%" 2>&1
-for /f "usebackq tokens=3" %%V in (`findstr /i /c:"version" "%JVFILE%"`) do if not defined JV set "JV=%%~V"
+for /f "usebackq tokens=1-3" %%A in ("%JVFILE%") do if /i "%%B"=="version" if not defined JV set "JV=%%~C"
 del "%JVFILE%" > nul 2>&1
 if not defined JV goto :eof
 for /f "tokens=1 delims=." %%M in ("%JV%") do set "JMAJOR=%%M"
